@@ -660,7 +660,7 @@ function renderAuto(a, isNew) {
   if (document.activeElement !== $("#remMin")) $("#remMin").value = s.reminder_minutes;
   if (document.activeElement !== $("#digTime")) $("#digTime").value = s.digest_time;
   $("#runLog").innerHTML = a.runs.map((r) => `<li class="${isNew(r) ? "new" : ""}"><span class="tm">${fmtTime(r.ts)}</span><span class="rl">${RULE_NAMES[r.rule] || esc(r.rule)}</span>
-    <span>${r.complaint_id ? `<button class="cid" data-id="${r.complaint_id}">${r.complaint_id}</button> ` : ""}${esc(r.result)}${r.detail ? ` <span class="dt">(${esc(r.detail)})</span>` : ""}</span></li>`).join("")
+    <span>${r.complaint_id ? `<button type="button" class="cid" data-id="${r.complaint_id}">${r.complaint_id}</button> ` : ""}${esc(r.result)}${r.detail ? ` <span class="dt">(${esc(r.detail)})</span>` : ""}</span></li>`).join("")
     || `<li><span></span><span></span><span class="dt">Nothing yet. Press a button under "Try it live".</span></li>`;
   $$("#runLog .cid").forEach((b) => (b.onclick = () => openDrawer(b.dataset.id)));
 }

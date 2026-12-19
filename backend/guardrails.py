@@ -13,10 +13,10 @@ from .engines import CARD_RE, SAFETY, LEGAL, _has
 from .prompts import SLA_BY_PRIORITY
 
 MONEY_PROMISE_RE = re.compile(r"(?:₹|rs\.?|inr)\s?\d", re.I)
-LEVEL = {"P1_critical": 1, "P2_high": 2, "P3_medium": 3, "P4_low": 4}
 
 
 def mask_cards(text: str) -> str:
+    """Mask card or account digit sequences in text while preserving trailing whitespace."""
     def _m(m):
         raw = m.group(0)
         digits = re.sub(r"\D", "", raw)
@@ -25,7 +25,8 @@ def mask_cards(text: str) -> str:
     return CARD_RE.sub(_m, text)
 
 
-def validate(complaint: dict, cl: dict, pr: dict, rs: dict):
+def validate(complaint: dict, cl: dict, pr: dict, rs: dict) -> dict:
+    """Run deterministic safety, SLA, PII, and quality checks on stage 1-3 outputs."""
     checks = []
 
     def add(name, status, detail):

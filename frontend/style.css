@@ -44,7 +44,7 @@ main{padding:28px 28px 80px;max-width:1560px;margin:0 auto}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:var(--action);color:#fff}
 .btn.primary:hover{background:#1A2449}
-.btn.primary:disabled{opacity:.55;cursor:progress}
+.btn.primary:disabled,.btn.ghost:disabled,.btn.approve:disabled{opacity:.55;cursor:not-allowed}
 .btn.wide{width:100%;padding:12px}
 .btn.ghost{background:transparent;border-color:var(--rule-2);color:var(--ink)}
 .btn.ghost:hover{border-color:var(--ink-2);background:var(--paper)}
@@ -322,7 +322,7 @@ details.raw pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,SFMono-Regular,M
 .hero-paper .letter{transform:rotate(-1.2deg);padding:22px 24px}
 .hero-paper .letter .body{font-size:17px}
 .casefile.idle .track{display:none}
-.hero-reply{position:relative;margin:-18px -4px 0 56px;padding-bottom:48px!important;transform:rotate(1.4deg);background:var(--paper);border-top:4px solid var(--action);border-radius:4px 4px 10px 10px;box-shadow:0 14px 30px -14px rgba(27,35,51,.45);padding:16px 20px 22px}
+.hero-reply{position:relative;margin:-18px -4px 0 56px;transform:rotate(1.4deg);background:var(--paper);border-top:4px solid var(--action);border-radius:4px 4px 10px 10px;box-shadow:0 14px 30px -14px rgba(27,35,51,.45);padding:16px 20px 48px}
 .hero-reply .body{font-family:var(--letter);font-size:15.5px;line-height:1.55;color:#222A3A;padding-right:90px}
 .hero-reply .stamp{top:auto;bottom:14px;right:16px;font-size:22px}
 .hero-reply .stamp small{font-size:10px}

@@ -41,6 +41,7 @@ def _get_engine():
 
 
 def _status_badge(status: str) -> str:
+    """Return a human-readable emoji badge for a complaint workflow status."""
     colors = {
         "NEW": "🆕 NEW",
         "AI_PROCESSING": "⚙️ AI_PROCESSING",

@@ -98,5 +98,6 @@ for tc, title, c, res, secs in rows:
     md.append(f"\n## {tc} - {title}\n")
     md += [f"- {'✅' if ok else '❌'} {n}" for n, ok in res]
     md.append(f"\n> Rationale given by AI: {c['prioritisation']['rationale']}")
-open(OUT, "w").write("\n".join(md) + "\n")
+with open(OUT, "w", encoding="utf-8") as f:
+    f.write("\n".join(md) + "\n")
 print(f"{passed}/{total} passed -> docs/test_results.md")

@@ -37,9 +37,11 @@ class ClaudeEngine:
         self.label = f"Claude ({self.model})"
 
     def ping(self):
+        """Send a minimal request to verify the API key and model are reachable."""
         self.client.messages.create(model=self.model, max_tokens=16, messages=[{"role": "user", "content": "Say ok"}])
 
     def run_stage(self, stage: str, prompt_text: str, schema: dict, context: dict):
+        """Execute a single prompt-chain stage using structured JSON output."""
         t0 = time.time()
         # Classification/prioritisation are quick decisions -> low effort.
         # The customer-facing draft benefits from a bit more thought.
@@ -132,12 +134,14 @@ class DemoEngine:
     label = "Offline demo engine (rule-based)"
 
     def ping(self):
+        """Return True immediately; the demo engine requires no network access."""
         return True
 
     def __init__(self, delay: float = 0.0) -> None:
         self.delay = delay
 
     def run_stage(self, stage: str, prompt_text: str, schema: dict, context: dict):
+        """Run a deterministic rule-based stage and return (output, meta)."""
         t0 = time.time()
         fn = {"classify": self._classify, "prioritise": self._prioritise, "respond": self._respond}[stage]
         data = fn(context)
@@ -279,7 +283,7 @@ class DemoEngine:
     # ---------------- stage 3 ----------------
     def _respond(self, ctx):
         c, cl, pr = ctx["complaint"], ctx["classification"], ctx["priority"]
-        first = c["customer_name"].split()[0]
+        first = (c.get("customer_name") or "Customer").strip().split()[0]
         sla = pr["sla_hours"]
         order = c.get("order_id") or "your order"
         cat = cl["category"]
@@ -371,6 +375,7 @@ class DemoEngine:
 
 
 def get_engine(force: str | None = None):
+    """Select the active AI engine ('demo', 'claude', or 'auto' fallback)."""
     mode = (force or os.getenv("ENGINE", "auto")).lower()
     if mode == "demo":
         return DemoEngine(delay=float(os.getenv("DEMO_DELAY", "0.9")))

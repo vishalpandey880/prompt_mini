@@ -25,6 +25,7 @@ FRONTEND = os.path.join(os.path.dirname(__file__), "..", "frontend")
 
 
 def automation_engine():
+    """Return the most recently selected user engine, or the server default."""
     return providers.LAST_ENGINE or ENGINE
 
 
@@ -163,6 +164,8 @@ def run(cid: str, s: str = ""):
 def regenerate(cid: str, note: str, reviewer: str = "Support Agent", s: str = ""):
     try:
         workflow.decide(cid, "regenerate", reviewer=reviewer, note=note)
+    except KeyError:
+        raise HTTPException(404, "Not found")
     except workflow.TransitionError as e:
         raise HTTPException(409, str(e))
     return _sse(workflow.run_pipeline(cid, providers.engine_for(s, ENGINE), feedback=note))
@@ -329,7 +332,8 @@ def outbox():
 
 @app.get("/api/events")
 def events(limit: int = 40):
-    return db.query("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,))
+    safe_limit = max(1, min(limit, 500))
+    return db.query("SELECT * FROM events ORDER BY id DESC LIMIT ?", (safe_limit,))
 
 
 @app.get("/api/export.csv")

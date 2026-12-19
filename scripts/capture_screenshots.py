@@ -8,7 +8,6 @@ Note: it clears the demo data first, so the shots always show the same story.
 """
 
 import asyncio
-import json
 import os
 import sys
 
@@ -24,6 +23,7 @@ HIDE = ".toast{display:none!important} *{caret-color:transparent!important}"
 
 
 async def shot(page, name, full=False):
+    """Blur active focus, wait briefly for animations, and save a JPEG screenshot."""
     await page.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
     await page.wait_for_timeout(400)
     path = os.path.join(OUT, name)
@@ -32,12 +32,14 @@ async def shot(page, name, full=False):
 
 
 async def post(page, path, body=None):
+    """Send a POST JSON request from within the browser page context."""
     return await page.evaluate("""async ([p, b]) => {
         const r = await fetch(p, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b || {})});
         return r.json(); }""", [path, body])
 
 
 async def main():
+    """Drive the UI through all scenarios and capture report screenshots."""
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)

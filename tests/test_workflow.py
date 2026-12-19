@@ -3,7 +3,7 @@ Five required test cases (TC1-TC5) + workflow/automation checks.
 
 Runs against the deterministic DemoEngine so results are repeatable.
 To run the same five cases against the real Claude model, use:
-    python scripts/run_live_eval.py
+    python -m scripts.run_live_eval
 """
 
 import pytest

@@ -105,7 +105,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ORDER = ["received", "with_team", "replied", "closed"];
 const KIND = { receipt: "Receipt", reply: "Reply from our team", reminder: "Reminder", survey: "How did we do?" };
-let ref = null, seen = 0;
+let ref = null, seen = 0, pollTimer = null;
 
 $("#form").incident_date.value = new Date().toLocaleDateString("en-CA");
 const q = new URLSearchParams(location.search);
@@ -131,7 +131,8 @@ function track(id, token) {
   ref = { id, token };
   $("#formView").hidden = true; $("#trackView").hidden = false;
   $("#refId").textContent = id;
-  poll(); setInterval(poll, 3000);
+  if (pollTimer) clearInterval(pollTimer);
+  poll(); pollTimer = setInterval(poll, 3000);
 }
 
 async function poll() {
@@ -155,8 +156,15 @@ async function poll() {
 $("#replyForm").onsubmit = async (e) => {
   e.preventDefault();
   const text = e.target.text.value.trim();
-  const r = await fetch(`/api/portal/${ref.id}/reply?t=${encodeURIComponent(ref.token)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-  if (r.ok) { e.target.reset(); $("#replyForm").hidden = true; $("#waitText").textContent = "Thanks. We're reading your answer."; }
+  const btn = e.target.querySelector("button[type='submit']");
+  if (!text) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/api/portal/${ref.id}/reply?t=${encodeURIComponent(ref.token)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (r.ok) { e.target.reset(); $("#replyForm").hidden = true; $("#waitText").textContent = "Thanks. We're reading your answer."; }
+  } finally {
+    btn.disabled = false;
+  }
 };
 </script>
 </body>

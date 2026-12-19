@@ -19,6 +19,7 @@ os.environ.setdefault("DEMO_DELAY", "0")
 
 from backend import db, workflow  # noqa: E402
 from backend.engines import get_engine  # noqa: E402
+from backend.prompts import SYSTEM  # noqa: E402
 from backend.samples import SAMPLES  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -38,8 +39,6 @@ for ev in workflow.run_pipeline(c["id"], engine):
     elif ev["type"] == "stage_done":
         outputs[ev["stage"]] = ev["output"]
 
-from backend.prompts import SYSTEM  # noqa: E402
-
 parts = [f"""<h2>Appendix A. The three prompts and generated responses</h2>
 <p>Sample: <b>{html.escape(sample['title'])}</b>. Engine used for this appendix: <b>{html.escape(engine.label)}</b>.
 The same prompts are sent to any provider chosen in the app. Every prompt is sent with this system prompt:</p>
@@ -53,9 +52,11 @@ parts.append(f"""<h3>Safety checks on that output</h3><table><tr><th>Check</th><
 {''.join(f"<tr><td>{html.escape(x['check'])}</td><td>{x['status']}</td><td>{html.escape(x['detail'])}</td></tr>" for x in v['checks'])}</table>""")
 appendix = "\n".join(parts)
 
-src = open(REPORT, encoding="utf-8").read()
+with open(REPORT, encoding="utf-8") as f:
+    src = f.read()
 src = re.sub(r"<!--APPENDIX-->.*?<!--/APPENDIX-->", lambda _: f"<!--APPENDIX-->\n{appendix}\n<!--/APPENDIX-->", src, flags=re.S)
-open(REPORT, "w", encoding="utf-8").write(src)
+with open(REPORT, "w", encoding="utf-8") as f:
+    f.write(src)
 print("Appendix written with", engine.label)
 
 # ---- 2. print to PDF ----

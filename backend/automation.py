@@ -85,14 +85,17 @@ CRM = {
 
 # ------------------------------------------------------------------ settings
 def enabled(rule: str) -> bool:
+    """Return True if the given automation rule ID is currently enabled."""
     return bool(db.get_setting(f"rule:{rule}", True))
 
 
 def setting(key):
+    """Return a persisted automation setting or its default value."""
     return db.get_setting(key, DEFAULTS[key])
 
 
 def log_run(rule: str, cid: str | None, result: str, detail: str = ""):
+    """Record an automation execution in automation_runs and, if linked, the complaint's audit log."""
     db.execute("INSERT INTO automation_runs (ts, rule, complaint_id, result, detail) VALUES (?,?,?,?,?)",
                (db.now(), rule, cid, result, detail))
     if cid:
@@ -130,6 +133,7 @@ def alert(rule: str, cid: str | None, text: str):
 
 
 def smtp_ready() -> bool:
+    """Return True when SMTP credentials are configured in the environment."""
     return all(os.getenv(k) for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
 
 
@@ -161,6 +165,7 @@ def send_email(cid: str, to: str, subject: str, body: str, kind: str) -> str:
 
 # ------------------------------------------------------------------ intake
 def lookup_tier(email_addr: str) -> str:
+    """Look up a customer's tier from past complaints or the fallback CRM table."""
     email_addr = (email_addr or "").lower()
     rows = db.query("SELECT customer_category FROM complaints WHERE lower(customer_email)=? ORDER BY created_at DESC LIMIT 1",
                     (email_addr,))
@@ -243,6 +248,7 @@ def _parse_email_file(path: str):
 
 
 def scan_inbox() -> list[str]:
+    """Process any .eml, .txt, or .json files waiting in INBOX and archive them."""
     os.makedirs(INBOX, exist_ok=True)
     done = []
     for fn in sorted(os.listdir(INBOX)):
@@ -289,6 +295,7 @@ def process_new(engine) -> list[str]:
 
 
 def chase_reminders() -> list[str]:
+    """Send a reminder or close silent NEEDS_INFO complaints once their wait window expires."""
     wait = timedelta(minutes=float(setting("reminder_minutes")))
     acted = []
     for c in db.query("SELECT id, customer_name, customer_email, waiting_since, reminders_sent FROM complaints "
@@ -329,6 +336,7 @@ def check_sla() -> list[str]:
 
 
 def write_digest(force: bool = False) -> str | None:
+    """Generate the daily markdown digest report when scheduled or forced."""
     local = _now().astimezone()
     today = local.date().isoformat()
     if not force:
@@ -396,6 +404,7 @@ def tick(engine) -> dict:
 
 # ------------------------------------------------------------------ hooks called by the workflow
 def after_ai(cid: str):
+    """Send customer receipt and trigger P1 alert/assignment after AI processing completes."""
     c = db.get(cid)
     if not c or not c.get("prioritisation"):
         return
@@ -420,6 +429,7 @@ def after_ai(cid: str):
 
 
 def send_approved(c: dict, subject: str, body: str):
+    """Dispatch an agent-approved reply (or queue it for manual sending if disabled)."""
     cid = c["id"]
     if enabled("send_reply"):
         how = send_email(cid, c["customer_email"], subject, body, "reply")
@@ -432,6 +442,7 @@ def send_approved(c: dict, subject: str, body: str):
 
 
 def on_resolved(cid: str):
+    """Send a one-question satisfaction survey when a complaint is resolved."""
     c = db.get(cid)
     if not enabled("survey") or not c or not c.get("customer_email"):
         return
@@ -515,7 +526,10 @@ def status() -> dict:
                      "webhook_hint": (re.sub(r"(https?://[^/]+/).*(.{4})$", r"\1…\2", url) if url else "")},
         "smtp_ready": smtp_ready(),
         "inbox": os.path.relpath(INBOX, ROOT),
-        "inbox_waiting": len([f for f in os.listdir(INBOX) if f.lower().endswith((".eml", ".txt", ".json"))]) if os.path.isdir(INBOX) else 0,
+        "inbox_waiting": len([
+            f for f in os.listdir(INBOX)
+            if os.path.isfile(os.path.join(INBOX, f)) and f.lower().endswith((".eml", ".txt", ".json"))
+        ]) if os.path.isdir(INBOX) else 0,
         "runs": db.query("SELECT * FROM automation_runs ORDER BY id DESC LIMIT 60"),
     }
 

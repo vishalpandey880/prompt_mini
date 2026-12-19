@@ -30,7 +30,7 @@ def outbox(kind):
 
 def drop_email(name, text):
     os.makedirs(automation.INBOX, exist_ok=True)
-    with open(os.path.join(automation.INBOX, name), "w") as f:
+    with open(os.path.join(automation.INBOX, name), "w", encoding="utf-8") as f:
         f.write(text)
 
 
@@ -131,6 +131,7 @@ def test_daily_report_written():
     workflow.create_complaint(S["payment"], source="webhook")
     automation.tick(ENGINE)
     path = automation.write_digest(force=True)
-    text = open(os.path.join(automation.REPORTS, os.path.basename(path))).read()
+    with open(os.path.join(automation.REPORTS, os.path.basename(path)), encoding="utf-8") as f:
+        text = f.read()
     assert "Daily complaint report" in text and "P1 critical: 1" in text
     assert runs("digest")

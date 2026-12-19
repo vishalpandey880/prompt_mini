@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from . import db
 from . import prompts as P
@@ -34,6 +34,7 @@ ALLOWED = {
 
 
 class TransitionError(Exception):
+    """Raised when a workflow action is invalid for the complaint's current status."""
     pass
 
 
@@ -66,6 +67,7 @@ def create_complaint(data: dict, source: str = "agent") -> dict:
 
 
 def build_prompt(stage: str, template: str, complaint: dict, ctx: dict, feedback: str | None = None) -> str:
+    """Render a stage prompt template with complaint context and optional reviewer feedback."""
     text = template.format(
         complaint_block=P.complaint_block(complaint),
         classification_json=json.dumps(ctx.get("classification"), indent=2, ensure_ascii=False),
@@ -144,6 +146,7 @@ def run_pipeline(cid: str, engine, feedback: str | None = None):
 
 
 def run_pipeline_sync(cid, engine, feedback=None):
+    """Run the full prompt pipeline synchronously and return the final yielded event."""
     last = None
     for ev in run_pipeline(cid, engine, feedback):
         last = ev
@@ -151,6 +154,7 @@ def run_pipeline_sync(cid, engine, feedback=None):
 
 
 def decide(cid: str, action: str, reviewer: str = "Agent", body: str | None = None, note: str = "") -> dict:
+    """Apply a human-review decision (approve, regenerate, resolve, reopen) to a complaint."""
     c = db.get(cid)
     if not c:
         raise KeyError(cid)

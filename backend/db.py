@@ -61,10 +61,12 @@ JSON_COLS = ("classification_json", "priority_json", "response_json", "validatio
 
 
 def now() -> str:
+    """Return the current UTC timestamp in ISO-8601 format (seconds precision)."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def conn():
+    """Create a new SQLite connection configured with Row factory."""
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     c = sqlite3.connect(DB_PATH, check_same_thread=False)
     c.row_factory = sqlite3.Row
@@ -75,6 +77,7 @@ _conn = None
 
 
 def db():
+    """Return the singleton SQLite connection, initializing schema and migrations once."""
     global _conn
     if _conn is None:
         _conn = conn()
@@ -89,11 +92,13 @@ def db():
 
 
 def get_setting(key, default=None):
+    """Fetch a JSON-decoded setting value by key, or return default if missing."""
     rows = query("SELECT value FROM settings WHERE key=?", (key,))
     return json.loads(rows[0]["value"]) if rows else default
 
 
 def set_setting(key, value):
+    """Persist a JSON-encoded setting value under key."""
     execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (key, json.dumps(value)))
 
@@ -107,6 +112,7 @@ def reset_connection(path: str | None = None):
 
 
 def execute(sql, args=()):
+    """Execute a write statement under the module lock and commit."""
     with _lock:
         cur = db().execute(sql, args)
         db().commit()
@@ -114,22 +120,26 @@ def execute(sql, args=()):
 
 
 def query(sql, args=()):
+    """Execute a read query under the module lock and return rows as dicts."""
     with _lock:
         return [dict(r) for r in db().execute(sql, args).fetchall()]
 
 
 def row_to_complaint(r: dict) -> dict:
+    """Decode JSON columns on a complaint row dict in-place."""
     for k in JSON_COLS:
         r[JSON_KEY[k]] = json.loads(r.pop(k)) if r.get(k) else None
     return r
 
 
 def next_id() -> str:
+    """Generate the next sequential complaint ID (e.g., CMP-1001)."""
     r = query("SELECT MAX(CAST(SUBSTR(id, 5) AS INTEGER)) AS n FROM complaints")[0]["n"]
     return f"CMP-{(r or 1000) + 1}"
 
 
 def log(cid, actor, type_, message, data=None):
+    """Append an audit event for a complaint."""
     execute(
         "INSERT INTO events (complaint_id, ts, actor, type, message, data_json) VALUES (?,?,?,?,?,?)",
         (cid, now(), actor, type_, message, json.dumps(data) if data is not None else None),
@@ -137,6 +147,7 @@ def log(cid, actor, type_, message, data=None):
 
 
 def update(cid, **fields):
+    """Update specified complaint columns and refresh updated_at."""
     for k in list(fields):
         if k in JSON_COLS and not isinstance(fields[k], str) and fields[k] is not None:
             fields[k] = json.dumps(fields[k])
@@ -146,5 +157,6 @@ def update(cid, **fields):
 
 
 def get(cid):
+    """Return a single complaint by ID, or None if not found."""
     rows = query("SELECT * FROM complaints WHERE id=?", (cid,))
     return row_to_complaint(rows[0]) if rows else None

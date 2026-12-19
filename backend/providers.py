@@ -91,6 +91,7 @@ PROVIDERS = {
 # Schema check + gentle repair
 # --------------------------------------------------------------------------
 class SchemaError(ValueError):
+    """Raised when an LLM response cannot be coerced to the stage JSON schema."""
     pass
 
 
@@ -146,6 +147,7 @@ def _coerce(value, schema, path):
 
 
 def parse_and_validate(text: str, schema: dict) -> dict:
+    """Extract a JSON object from model output and coerce it to match schema."""
     text = text.strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
     m = re.search(r"\{.*\}", text, re.S)
@@ -190,7 +192,9 @@ class OpenAICompatEngine:
         if r.status_code >= 400:
             msg = r.text[:300]
             try:
-                msg = r.json().get("error", {}).get("message", msg) if isinstance(r.json(), dict) else msg
+                err_body = r.json()
+                if isinstance(err_body, dict):
+                    msg = err_body.get("error", {}).get("message", msg)
             except Exception:
                 pass
             raise RuntimeError(f"{PROVIDERS[self.provider]['label']} returned {r.status_code}: {msg}")
@@ -271,6 +275,7 @@ def _decode_stateless(token: str) -> dict | None:
 
 
 def build_engine(provider: str, api_key: str = "", model: str = "", base_url: str = ""):
+    """Instantiate an AI engine for the given provider configuration."""
     from .engines import ClaudeEngine, DemoEngine
 
     if provider not in PROVIDERS:
@@ -289,6 +294,7 @@ def build_engine(provider: str, api_key: str = "", model: str = "", base_url: st
 
 
 def create_session(engine) -> str:
+    """Store an engine in memory and return a session token for subsequent requests."""
     if len(SESSIONS) >= MAX_SESSIONS:
         SESSIONS.pop(next(iter(SESSIONS)))
     global LAST_ENGINE
@@ -300,6 +306,7 @@ def create_session(engine) -> str:
 
 
 def engine_for(token: str | None, default):
+    """Resolve the engine for a session token, falling back to default."""
     s = SESSIONS.get(token or "")
     if s:
         return s["engine"]

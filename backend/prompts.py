@@ -208,6 +208,7 @@ SLA_BY_PRIORITY = {"P1_critical": 4, "P2_high": 12, "P3_medium": 48, "P4_low": 7
 
 
 def complaint_block(c: dict) -> str:
+    """Format a complaint dict into the structured text block injected into prompts."""
     return (
         f"Complaint ID: {c['id']}\n"
         f"Customer name: {c['customer_name']}\n"
